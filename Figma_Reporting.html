@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chirstchurch City Council -Issue Reporting Mobile App</title>
+
+    <!-- Bootstrap CSS styling the CSS-->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Brings in the Leaflet which is the open source map ive used -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <style>
+/* 🌙 Dark mode - custom file input -big box where the file name shows after you pick a file + making it match dark mode (dark bg + light writing*/
+body.dark-mode .form-control[type="file"] {
+  background-color: #2b2b2b;
+  color: #ccc;
+  border: 1px solid #555;
+  padding: 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+/* this is the clickable button that says "Choose File" */
+/* I made this button blue with rounded edges */
+body.dark-mode .form-control[type="file"]::file-selector-button {
+  background-color: #4da6ff;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.6rem 1rem;
+  margin-right: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+/* when the user hovers othe mouse, the button glows a lighter blue */
+body.dark-mode .form-control[type="file"]::file-selector-button:hover {
+  background-color: #3399ff;
+}
+
+/* 📱 Mobile - bigger button for touch so that fingers can tap it */
+@media (max-width: 480px) {
+  body.dark-mode .form-control[type="file"] {
+    font-size: 1rem;
+    padding: 0.8rem;
+  }
+  body.dark-mode .form-control[type="file"]::file-selector-button {
+    padding: 0.8rem 1.2rem;
+    font-size: 1rem;
+  }
+}
+
+/* 📲 Tablet */
+@media (max-width: 768px) and (min-width: 481px) {
+  body.dark-mode .form-control[type="file"] {
+    font-size: 1.05rem;
+    padding: 0.9rem;
+  }
+  body.dark-mode .form-control[type="file"]::file-selector-button {
+    padding: 0.9rem 1.4rem;
+    font-size: 1.05rem;
+  }
+}
+
+      /* cards haved rounded corners (corners not sharp and square instead slightly rounded-iphone type i reckon) */
+      :root {
+        --card-radius: 14px;
+        --muted: #6c757d;
+      }
+      body {
+        background: #f4f6f8;
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial;
+      }
+      /* .app-header styles the top bar */
+      .app-header {
+        background: #fff;
+        border-bottom: 1px solid #e9ecef;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+      }
+      .card-app {
+        border: 0;
+        border-radius: var(--card-radius);
+        box-shadow: 0 6px 18px rgba(22, 28, 37, 0.06);
+      }
+      /* Hides steps unless they are the active steps */
+      .step {
+        display: none;
+      }
+      .step.active {
+        display: block;
+      }
+      .progress {
+        height: 14px;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .progress .progress-bar {
+        font-size: 0.85rem;
+        line-height: 14px;
+      }
+      .small-muted {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .img-preview {
+        max-height: 140px;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+      .btn-wide {
+        width: 100%;
+      }
+      .mb-sm {
+        margin-bottom: 0.8rem;
+      }
+
+      /* #maps makes the mini maps rectangle */
+      #map {
+        height: 250px;
+        width: 100%;
+        margin-top: 10px;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+      }
+
+      /* media - meaning if the screen is big (On a laptop) it doesnt let the page stretch too wide */
+      @media (min-width: 992px) {
+        .container {
+          max-width: 720px;
+        }
+      }
+
+      /* Dark mode theme */
+body.dark-mode {
+  background: #1e1e1e;
+  color: #eaeaea;
+}
+
+body.dark-mode .app-header {
+  background: #2b2b2b;
+  border-bottom: 1px solid #444;
+}
+
+body.dark-mode .card-app {
+  background: #2b2b2b;
+  color: #eaeaea;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+  background-color: #333;
+  color: #fff;
+  border: 1px solid #555;
+}
+
+body.dark-mode .form-control::placeholder {
+  color: #aaa;
+}
+
+body.dark-mode .btn-outline-secondary {
+  border-color: #aaa;
+  color: #aaa;
+}
+
+body.dark-mode .btn-outline-secondary:hover {
+  background-color: #444;
+}
+
+/* Toast styles */
+#toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 250px;
+  max-width: 90%;
+  padding: 12px 20px;
+  background-color: #fff;
+  color: #333;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  text-align: center;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+body.dark-mode #toast {
+  background-color: #2b2b2b;
+  color: #eaeaea;
+}
+#toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+    </style>
+  </head>
+  <body>
+    <!-- top banner of the page -->
+    <header class="app-header py-2">
+      <!-- container that arranges things side by side -->
+      <div class="container d-flex align-items-center justify-content-between">
+        <div class="d-flex flex-column align-items-center mx-auto">
+          <img
+            src="photos/city council.png"
+            alt="Logo"
+            style="height: 60px"
+            onerror="this.style.display='none'"
+          />
+          <div class="h6 mb-0 mt-2">Fix It</div>
+        </div>
+        <!-- the buton on the right side called help- cant also change to dark mode if need be -->
+        <nav>
+          <button class="btn btn-sm btn-outline-secondary" id="btnDarkMode">
+              Dark Mode
+         
+        </nav>
+      </div>
+    </header>
+
+    <!-- This is the main card that hold the steps -->
+    <main class="container py-4">
+      <div class="card card-app p-3">
+        <!-- Progress - this is the little bar that fills up as one goes though the steps-->
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="small-muted" id="progressText">Step 1 of 3</div>
+            <div class="small-muted">Mobile View</div>
+          </div>
+          <div class="progress" role="progressbar" aria-label="Progress">
+            <div class="progress-bar" id="progressBar" style="width: 33%">
+              Step 1 of 3
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 1 -which is the first screen shown to the users after landing page-->
+        <section id="step1" class="step active">
+          <div class="mb-3">
+            <h5 class="mb-2">Choose Issue Type</h5>
+            <p class="small-muted mb-2">
+              Select the category that best fits the problem.
+            </p>
+            <select id="issueType" class="form-select mb-sm" required>
+              <option value="">-- Select issue type --</option>
+              <option value="Noise">Noise</option>
+              <option value="Vandalism">Vandalism</option>
+              <option value="Infrastructure">Infrastructure</option>
+              <option value="Rubbish">Rubbish</option>
+              <option value="Water">Water</option>
+              <option value="General">General Concerns</option>
+            </select>
+            <img
+              src="issue-illustration.png"
+              alt="issue illustration"
+              class="img-fluid img-preview mt-2"
+              onerror="this.style.display='none'"
+            />
+          </div>
+          <div class="d-grid gap-2">
+            <button class="btn btn-primary btn-wide" onclick="goNext(1)">
+              Next
+            </button>
+          </div>
+        </section>
+
+        <!-- STEP 2 -2nd screen-->
+        <section id="step2" class="step">
+          <div class="mb-3">
+            <h5 class="mb-2">Describe the Issue</h5>
+            <textarea
+              id="issueDesc"
+              class="form-control mb-sm"
+              rows="4"
+              placeholder="What's wrong? (required)"
+              required
+            ></textarea>
+
+          
+            <div id="charCounter" class="small-muted">0 / 400</div>
+
+            <label class="form-label mt-2">Upload a Photo</label>
+            <input
+              id="photoUpload"
+              type="file"
+              class="form-control mb-2"
+              accept="image/*"
+            />
+            <div id="photoPreviewWrap" class="mt-2"></div>
+            <small class="text-muted">A photo helps us fix it faster!</small>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button
+              class="btn btn-outline-secondary flex-grow-1"
+              onclick="goBack(2)"
+            >
+              Back
+            </button>
+            <button class="btn btn-primary flex-grow-1" onclick="goNext(2)">
+              Next
+            </button>
+          </div>
+        </section>
+
+        <!-- STEP 3- third screen -->
+        <section id="step3" class="step">
+          <div class="mb-3">
+            <h5 class="mb-2">Details & Location</h5>
+
+            <div class="form-check mb-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="urgentCheck"
+              />
+              <label class="form-check-label" for="urgentCheck"
+                >Is this urgent?</label
+              >
+            </div>
+
+            <div class="form-check mb-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="safetyCheck"
+              />
+              <label class="form-check-label" for="safetyCheck"
+                >Is it a safety hazard?</label
+              >
+            </div>
+
+            <label class="form-label mt-2">Location of Issue (required)</label>
+            <input
+              id="locationInput"
+              type="text"
+              class="form-control mb-sm"
+              placeholder="e.g. 123 Main St"
+              required
+            />
+
+            <!-- Validate button -->
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary mt-2"
+              onclick="validateLocation()"
+            >
+              Validate Location
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-success mt-2"
+              onclick="useMyLocation()">
+              Use My Location
+            </button>
+            <div id="validatedAddress" class="small-muted mt-2"></div>
+
+            <!-- Mini map -->
+            <div id="map"></div>
+
+            <div class="mt-3">
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="track"
+                  id="trackNo"
+                  value="no"
+                  checked
+                />
+                <label class="form-check-label" for="trackNo"
+                  >I would not like to track this issue</label
+                >
+              </div>
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="track"
+                  id="trackYes"
+                  value="yes"
+                />
+                <label class="form-check-label" for="trackYes"
+                  >I would like to track this issue</label
+                >
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button
+              class="btn btn-outline-secondary flex-grow-1"
+              onclick="goBack(3)"
+            >
+              Back
+            </button>
+            <button
+              class="btn btn-primary flex-grow-1"
+              id="finishBtn"
+            >
+              Finish
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+
+    <!-- Pulling in Bootstraps brain + Leaflets code -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+      const totalSteps = 3;
+      let currentStep = 1;
+      let map, marker;
+      let toastTimeout;
+
+      function updateProgress() {
+        const pct = (currentStep / totalSteps) * 100;
+        const bar = document.getElementById("progressBar");
+        bar.style.width = pct + "%";
+        bar.textContent = "Step " + currentStep + " of " + totalSteps;
+        document.getElementById("progressText").textContent =
+          "Step " + currentStep + " of " + totalSteps;
+      }
+
+      function showStep(n) {
+        document
+          .querySelectorAll(".step")
+          .forEach((s) => s.classList.remove("active"));
+        const el = document.getElementById("step" + n);
+        if (el) el.classList.add("active");
+        currentStep = n;
+        updateProgress();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function validateStep(n) {
+        if (n === 2) {
+          const type = document.getElementById("issueType").value.trim();
+          if (!type) {
+            showToast("Please select an issue type.");
+            return false;
+          }
+        }
+        if (n === 3) {
+          const desc = document.getElementById("issueDesc").value.trim();
+          if (!desc) {
+            showToast("Please describe the issue.");
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function goNext(fromStep) {
+        const target = fromStep + 1;
+        if (!validateStep(fromStep)) return;
+        if (target <= totalSteps) showStep(target);
+      }
+      function goBack(fromStep) {
+        const target = Math.max(1, fromStep - 1);
+        showStep(target);
+      }
+
+      // Photo preview
+      document
+        .getElementById("photoUpload")
+        .addEventListener("change", function (e) {
+          const wrap = document.getElementById("photoPreviewWrap");
+          wrap.innerHTML = "";
+          const file = e.target.files[0];
+          if (file) {
+            const img = document.createElement("img");
+            img.className = "img-fluid img-preview";
+            img.alt = "Uploaded photo";
+            img.src = URL.createObjectURL(file);
+            wrap.appendChild(img);
+          }
+        });
+
+      // Initialize Leaflet Map
+      function initMap(lat = -43.5321, lon = 172.6362) {
+        // Default Christchurch
+        if (!map) {
+          map = L.map("map").setView([lat, lon], 13);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors",
+          }).addTo(map);
+          marker = L.marker([lat, lon]).addTo(map);
+        } else {
+          map.setView([lat, lon], 13);
+          marker.setLatLng([lat, lon]);
+        }
+      }
+
+      // Validate Location using OpenStreetMap Nominatim
+      function validateLocation() {
+        const input = document.getElementById("locationInput").value.trim();
+        if (!input) {
+          showToast("Please enter a location first.");
+          return;
+        }
+        fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+            input
+          )}`
+        )
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.length > 0) {
+              const place = data[0];
+              const lat = parseFloat(place.lat);
+              const lon = parseFloat(place.lon);
+              document.getElementById("validatedAddress").innerText =
+                "✅ Validated: " + place.display_name;
+              document.getElementById("locationInput").value =
+                place.display_name;
+              initMap(lat, lon);
+            } else {
+              document.getElementById("validatedAddress").innerText =
+                "❌ Location not found.";
+            }
+          })
+          .catch(() => {
+            document.getElementById("validatedAddress").innerText =
+              "⚠️ Error validating location.";
+          });
+      }
+
+      // Use browser geolocation
+      function useMyLocation() {
+        if (!navigator.geolocation) {
+          showToast("Geolocation is not supported by your browser.");
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`
+            )
+              .then((res) => res.json())
+              .then((data) => {
+                document.getElementById("validatedAddress").innerText =
+                  "✅ Location found: " + data.display_name;
+                document.getElementById("locationInput").value =
+                  data.display_name;
+                initMap(lat, lon);
+              });
+          },
+          () => {
+            showToast("Unable to retrieve your location.");
+          }
+        );
+      }
+
+      // Issue description character limit & counter
+      const issueDesc = document.getElementById("issueDesc");
+      const charCounter = document.getElementById("charCounter");
+      const maxChars = 400;
+
+      issueDesc.addEventListener("input", function () {
+        if (issueDesc.value.length > maxChars) {
+          issueDesc.value = issueDesc.value.substring(0, maxChars);
+          showToast("Maximum 400 characters reached.");
+        }
+        charCounter.textContent = issueDesc.value.length + " / " + maxChars;
+      });
+
+      // Toast function
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+
+        if (toastTimeout) {
+          clearTimeout(toastTimeout);
+        }
+
+        toast.classList.add("show");
+        toast.style.transform = "translateX(-50%) scale(1)";
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove("show");
+          toast.style.transform = "translateX(-50%) scale(0.95)";
+        }, 4000);
+
+        toast.onclick = () => {
+          toast.classList.remove("show");
+          toast.style.transform = "translateX(-50%) scale(0.95)";
+          clearTimeout(toastTimeout);
+        };
+      }
+
+      // Finish button
+      document.getElementById("finishBtn").addEventListener("click", () => {
+        showToast("Thank you for your submission.");
+        setTimeout(() => {
+          document.querySelector("form")?.reset();
+          issueDesc.value = "";
+          charCounter.textContent = "0 / " + maxChars;
+          document.getElementById("photoPreviewWrap").innerHTML = "";
+          document.getElementById("validatedAddress").innerText = "";
+        }, 4000);
+      });
+
+      // Dark mode toggle
+      const btnDarkMode = document.getElementById("btnDarkMode");
+      btnDarkMode.addEventListener("click", () => {
+        document.body.classList.toggle("dark-mode");
+      });
+
+      // initialize map at default coords
+      initMap();
+    </script>
+  </body>
+</html>
